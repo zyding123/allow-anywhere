@@ -58,7 +58,7 @@ brew install --cask allowanywhere
 # 若 Homebrew 提示 untrusted tap（Homebrew 7 起）：先执行 brew trust zyding123/tap，再重试安装
 ```
 
-Homebrew 通过命令行下载 Release 包，通常不带隔离属性，首次打开一般不需要「仍要打开」。应用内置更新（cask 标记 `auto_updates`），也可用 `brew upgrade --cask allowanywhere` 升级；卸载用 `brew uninstall --cask allowanywhere`（加 `--zap` 同时清理偏好与缓存）。Tap 仓库：https://github.com/zyding123/homebrew-tap
+Homebrew 7 安装的 App 仍带 `com.apple.quarantine` 隔离属性（实测）；当前未公证，首次打开仍需 **右键 → 打开**，或先执行 `xattr -dr com.apple.quarantine /Applications/AllowAnywhere.app`。应用内置更新（cask 标记 `auto_updates`），也可用 `brew upgrade --cask allowanywhere` 升级；卸载用 `brew uninstall --cask allowanywhere`（加 `--zap` 同时清理偏好与缓存）。Tap 仓库：https://github.com/zyding123/homebrew-tap
 
 ### 方式 B：下载构建产物
 
@@ -130,7 +130,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 | 方案 | 用户体验 | 成本 | 备注 |
 |---|---|---|---|
 | **Developer ID + 公证**（推荐） | 下载双击即开 | Apple Developer Program $99/年 | 需 hardened runtime + 时间戳 + notarize + staple |
-| Homebrew Cask | `brew tap zyding123/tap && brew install --cask allowanywhere`，一般不会带隔离属性 | 免费 | 已提供官方 tap：https://github.com/zyding123/homebrew-tap （`brew audit` 通过，`auto_updates`） |
+| Homebrew Cask | `brew tap zyding123/tap && brew install --cask allowanywhere`；Homebrew 7 仍会带隔离属性，首次需右键打开 | 免费 | 已提供官方 tap：https://github.com/zyding123/homebrew-tap （`brew audit` 通过，`auto_updates`） |
 | Ad-hoc 签名 zip | 首次仍需「仍要打开」或 `xattr` | 免费 | 当前 Release 属于这一档 |
 | 仅源码 | 用户自行编译 | 免费 | 最安全透明，但门槛高 |
 
