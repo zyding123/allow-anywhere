@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          xcrun --find swiftc
+          swift --version
+
+      - name: Build (universal, ad-hoc signed)
+        run: ./scripts/build.sh
+
+      - name: Tests (unit tests, read-only diagnostics, window-close exit test)
+        run: ./scripts/test.sh
+
+      - name: Package (unsigned / ad-hoc zip)
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/AllowAnywhere.app dist/AllowAnywhere-0.1.1-macOS-universal-adhoc.zip
+          shasum -a 256 dist/AllowAnywhere-0.1.1-macOS-universal-adhoc.zip | tee dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllowAnywhere-macOS-universal-adhoc
+          path: dist/

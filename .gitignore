@@ -1,0 +1,14 @@
+# Build output
+build/
+
+# macOS
+.DS_Store
+
+# Xcode / SwiftPM (not used yet, ignored for contributors who open the folder in Xcode)
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+DerivedData/
+
+# Packaged artifacts (GitHub release attachments)
+dist/

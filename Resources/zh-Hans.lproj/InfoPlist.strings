@@ -1,0 +1,3 @@
+/* 本地化应用名称：显示在访达、菜单栏与系统授权提示中。 */
+"CFBundleDisplayName" = "允许任何来源";
+"CFBundleName" = "允许任何来源";
