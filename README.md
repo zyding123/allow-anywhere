@@ -50,14 +50,24 @@
 
 ## 使用方法
 
-### 方式 A：下载构建产物
+### 方式 A：Homebrew Cask（推荐）
+
+```bash
+brew tap zyding123/tap
+brew install --cask allowanywhere
+# 若 Homebrew 提示 untrusted tap（Homebrew 7 起）：先执行 brew trust zyding123/tap，再重试安装
+```
+
+Homebrew 通过命令行下载 Release 包，通常不带隔离属性，首次打开一般不需要「仍要打开」。应用内置更新（cask 标记 `auto_updates`），也可用 `brew upgrade --cask allowanywhere` 升级；卸载用 `brew uninstall --cask allowanywhere`（加 `--zap` 同时清理偏好与缓存）。Tap 仓库：https://github.com/zyding123/homebrew-tap
+
+### 方式 B：下载构建产物
 
 从 GitHub Releases 下载 `AllowAnywhere-0.1.2-macOS-universal-adhoc.zip`，解压后把 `AllowAnywhere.app` 拖进「应用程序」。
 
 > 注意：构建产物使用 ad-hoc 签名、**未公证**，首次打开可能被 Gatekeeper 拦。放在「应用程序」后按提示到「系统设置 › 隐私与安全性 › 安全性」点「仍要打开」，或在终端执行：
 > `xattr -dr com.apple.quarantine /Applications/AllowAnywhere.app`
 
-### 方式 B：从源码构建（需要 Xcode 或命令行工具）
+### 方式 C：从源码构建（需要 Xcode 或命令行工具）
 
 ```bash
 ./scripts/build.sh          # 产出 build/AllowAnywhere.app（通用二进制，ad-hoc 签名）
@@ -97,6 +107,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 
 - **78 项内置单元测试**全部通过（macOS 11–30 的流程选择、命令构造、参数转义、输出解析、成功判定策略、行为回归、诊断 JSON，以及更新检查：版本比较、API/Atom 解析、SHA256SUMS 解析、安装脚本生成）。
 - 更新链路实测：`--check-update` 能读取线上 Release 信息；`--update-dry-run` 用与界面相同的 `UpdateDownloader` 下载更新包（实测收到进度回调）、核对 SHA-256、解压并核对 Bundle ID/版本，全程不替换 App。
+- Homebrew tap `zyding123/homebrew-tap` 已发布：`brew audit --cask allowanywhere` 通过、`brew livecheck` 识别 0.1.2、cask 内 SHA-256 与 Release 资产一致。
 - `--close-test` 走与点击红色关闭按钮相同的 AppKit 窗口关闭链路（窗口在屏幕外），实测约 1.0 秒后进程结束、退出码 0、无残留进程；全仓没有 `NSStatusItem`、`NSStatusBar` 或 `LSUIElement`。
 - 从空白 `build/` 全量重建 + `./scripts/test.sh` 通过；通用二进制（arm64 + x86_64，strip 后约 887 KB）、整个 App 约 1.3 MB。
 - macOS 27.3（Build 26C60，arm64）只读诊断输出与实际一致；正常启动、退出无崩溃；7 种界面状态亮/暗色离屏渲染排版完整。
@@ -110,6 +121,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 - macOS 13 / 14 的经典流程未在真机实测。
 - 真实鼠标点击红色关闭按钮的体感未单独录制；同一关窗链路已由 `--close-test` 覆盖。
 - 更新流程里「弹窗 → 进度面板 → 替换并重启」的真实鼠标点击路径未做 GUI 自动化；下载进度回调、校验、解压与安装脚本已分别验证。首次自动更新建议在「应用程序」目录下进行并留意进度面板。
+- `brew install --cask allowanywhere` 在自动化环境中因 Homebrew 自身的 `sandbox-exec` 嵌套受限未能跑完，实际安装请在终端执行确认。
 
 ## 分发与签名
 
@@ -118,7 +130,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 | 方案 | 用户体验 | 成本 | 备注 |
 |---|---|---|---|
 | **Developer ID + 公证**（推荐） | 下载双击即开 | Apple Developer Program $99/年 | 需 hardened runtime + 时间戳 + notarize + staple |
-| Homebrew Cask | `brew install --cask` 一般不会带隔离属性 | 免费 | 面向会用 Homebrew 的用户；需维护 cask |
+| Homebrew Cask | `brew tap zyding123/tap && brew install --cask allowanywhere`，一般不会带隔离属性 | 免费 | 已提供官方 tap：https://github.com/zyding123/homebrew-tap （`brew audit` 通过，`auto_updates`） |
 | Ad-hoc 签名 zip | 首次仍需「仍要打开」或 `xattr` | 免费 | 当前 Release 属于这一档 |
 | 仅源码 | 用户自行编译 | 免费 | 最安全透明，但门槛高 |
 
