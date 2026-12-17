@@ -107,7 +107,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 
 - **78 项内置单元测试**全部通过（macOS 11–30 的流程选择、命令构造、参数转义、输出解析、成功判定策略、行为回归、诊断 JSON，以及更新检查：版本比较、API/Atom 解析、SHA256SUMS 解析、安装脚本生成）。
 - 更新链路实测：`--check-update` 能读取线上 Release 信息；`--update-dry-run` 用与界面相同的 `UpdateDownloader` 下载更新包（实测收到进度回调）、核对 SHA-256、解压并核对 Bundle ID/版本，全程不替换 App。
-- Homebrew tap `zyding123/homebrew-tap` 已发布：`brew audit --cask allowanywhere` 通过、`brew livecheck` 识别 0.1.2、cask 内 SHA-256 与 Release 资产一致。
+- Homebrew tap `zyding123/homebrew-tap` 已发布：`brew audit --cask allowanywhere` 通过、`brew livecheck` 识别 0.1.2、cask 内 SHA-256 与 Release 资产一致；`brew install --cask allowanywhere` 已实测安装成功（v0.1.2，装入 `/Applications`）。
 - `--close-test` 走与点击红色关闭按钮相同的 AppKit 窗口关闭链路（窗口在屏幕外），实测约 1.0 秒后进程结束、退出码 0、无残留进程；全仓没有 `NSStatusItem`、`NSStatusBar` 或 `LSUIElement`。
 - 从空白 `build/` 全量重建 + `./scripts/test.sh` 通过；通用二进制（arm64 + x86_64，strip 后约 887 KB）、整个 App 约 1.3 MB。
 - macOS 27.3（Build 26C60，arm64）只读诊断输出与实际一致；正常启动、退出无崩溃；7 种界面状态亮/暗色离屏渲染排版完整。
@@ -121,7 +121,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练�
 - macOS 13 / 14 的经典流程未在真机实测。
 - 真实鼠标点击红色关闭按钮的体感未单独录制；同一关窗链路已由 `--close-test` 覆盖。
 - 更新流程里「弹窗 → 进度面板 → 替换并重启」的真实鼠标点击路径未做 GUI 自动化；下载进度回调、校验、解压与安装脚本已分别验证。首次自动更新建议在「应用程序」目录下进行并留意进度面板。
-- `brew install --cask allowanywhere` 在自动化环境中因 Homebrew 自身的 `sandbox-exec` 嵌套受限未能跑完，实际安装请在终端执行确认。
+- Homebrew 7 安装后 App 仍带 `com.apple.quarantine`，首次打开需右键 → 打开或 `xattr` 去除；不是「brew 装完即免确认」的体验。
 
 ## 分发与签名
 
