@@ -28,8 +28,8 @@ jobs:
       - name: Package (unsigned / ad-hoc zip)
         run: |
           mkdir -p dist
-          ditto -c -k --keepParent build/AllowAnywhere.app dist/AllowAnywhere-0.1.1-macOS-universal-adhoc.zip
-          shasum -a 256 dist/AllowAnywhere-0.1.1-macOS-universal-adhoc.zip | tee dist/SHA256SUMS.txt
+          ditto -c -k --keepParent build/AllowAnywhere.app dist/AllowAnywhere-0.1.2-macOS-universal-adhoc.zip
+          shasum -a 256 dist/AllowAnywhere-0.1.2-macOS-universal-adhoc.zip | tee dist/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:

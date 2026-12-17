@@ -6,6 +6,7 @@ final class AppState: ObservableObject {
 
     let profile: VersionProfile
     let service: any GatekeeperServicing
+    let updater: UpdateManager
 
     @Published var probe: GatekeeperProbe?
     @Published var phase: WorkflowPhase = .idle
@@ -23,6 +24,8 @@ final class AppState: ObservableObject {
     ) {
         self.profile = profile
         self.service = service ?? GatekeeperService(profile: profile)
+        self.updater = UpdateManager()
+        self.updater.logHandler = { [weak self] message in self?.log("更新：\(message)") }
         log("启动：macOS \(profile.osVersion)（\(HostInfo.osBuild)）· \(HostInfo.architecture) · flow=\(profile.flow.rawValue)")
         if autoProbe {
             refresh()

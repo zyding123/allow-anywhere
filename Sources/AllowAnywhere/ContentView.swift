@@ -76,6 +76,33 @@ private struct PrimaryActionButtonStyle: ButtonStyle {
     }
 }
 
+private struct UpdateFooterButtons: View {
+    @ObservedObject var updater: UpdateManager
+
+    var body: some View {
+        Button {
+            updater.checkForUpdates()
+        } label: {
+            Label(updater.checkTitle, systemImage: "arrow.triangle.2.circlepath")
+                .font(.system(size: 11.5))
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .disabled(updater.isWorking)
+        .help(L("从 GitHub 检查新版本并下载安装（会联网）", "Check GitHub for a newer version and install it (uses the network)"))
+
+        Button {
+            updater.openHomePage()
+        } label: {
+            Label(L("项目主页", "Project Page"), systemImage: "house")
+                .font(.system(size: 11.5))
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help("https://github.com/\(UpdateConfig.repo)")
+    }
+}
+
 // MARK: - Main view
 
 struct ContentView: View {
@@ -436,7 +463,7 @@ struct ContentView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 state.copyDiagnosticsToPasteboard()
             } label: {
@@ -457,6 +484,8 @@ struct ContentView: View {
             .popover(isPresented: $showLog, arrowEdge: .top) {
                 logPopover
             }
+
+            UpdateFooterButtons(updater: state.updater)
 
             Spacer(minLength: 0)
 

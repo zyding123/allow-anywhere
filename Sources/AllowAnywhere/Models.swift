@@ -5,8 +5,8 @@ import Foundation
 enum AppInfo {
     static let name = "AllowAnywhere"
     static let displayName = "允许任何来源"
-    static let version = "0.1.1"
-    static let build = "2"
+    static let version = "0.1.2"
+    static let build = "3"
     static let bundleIdentifier = "io.github.zyding123.allowanywhere"
     static let repositoryURL = "https://github.com/zyding123/allow-anywhere"
 }

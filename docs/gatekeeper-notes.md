@@ -1,6 +1,6 @@
 # Gatekeeper / spctl 技术笔记（macOS「任何来源」）
 
-> 适用版本：AllowAnywhere v0.1.1 · 记录日期：2026-12-17
+> 适用版本：AllowAnywhere v0.1.2 · 记录日期：2026-12-17
 > 观察环境：Apple Silicon Mac（arm64），macOS 27.3（Build 26C60），简体中文界面
 
 本文记录实现本工具时确认过的 `spctl` 行为、系统设置里的实际流程与相关限制。`spctl` 属于系统私有约定，Apple 可以在任意 macOS 版本中调整；升级系统后请以 `man spctl` 和实际输出为准。
@@ -118,7 +118,18 @@ x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security
 - 第三方 App 的经典管理员授权窗（AppleScript `do shell script … with administrator privileges`、已弃用的 `AuthorizationExecuteWithPrivileges` 等）：是否提供触控 ID 取决于系统版本与请求方签名，资料显示通常为密码验证；Burrow（开源清理工具）在 2026 年的发布说明中提到，经典 osascript 授权窗是「password-only by construction」，要支持触控 ID 需要额外安装签名特权 helper（`SMAppService` launch daemon）。
 - 本工具因此**不把触控 ID 押在经典授权窗上**：macOS 15+ 的触控 ID 验收全部发生在系统设置确认框；经典流程与恢复默认仍走系统管理员授权窗。若未来需要让这两条路径也稳定使用触控 ID，可考虑 `SMAppService` 签名 helper（会引入常驻组件，需单独评估）。
 
-## 7. 参考
+## 7. 应用内更新检查（v0.1.2）
+
+- **触发**：只在用户点击主界面底部「检查更新」时联网；不自动检查。
+- **查询**：先请求 `https://api.github.com/repos/zyding123/allow-anywhere/releases/latest`；失败或被限流时回退 `https://github.com/zyding123/allow-anywhere/releases.atom`，取第一条 `releases/tag/<tag>`。
+- **版本比较**：按 `.` 分段做数值比较（`1.10.0 > 1.9.9`）。
+- **资产约定**：更新包为文件名包含 `macOS` 且以 `.zip` 结尾的附件；校验文件为 `SHA256SUMS.txt`（Atom 回退时按同样命名规则拼下载地址）。
+- **下载**：`URLSessionDownloadDelegate` 回调进度（百分比 + 已下载 / 总大小），浮窗 `NSPanel` 显示进度条与「取消」；关闭进度窗等同取消。
+- **校验**：`SHA256SUMS.txt` 中查找对应 zip 的 SHA-256（兼容 `dist/` 路径前缀与 `*` 前缀）→ `/usr/bin/shasum -a 256` 对比；缺少校验文件或对不上则放弃安装（fail closed）。
+- **解压与核对**：`/usr/bin/ditto -x -k` 解压 → 读取 `Info.plist`，要求 `CFBundleShortVersionString` 等于目标版本且 `CFBundleIdentifier` 与当前应用一致。
+- **替换并重启**：写入临时脚本，等本进程退出后把旧 App 移到 `.old`、`cp -R` 新 App 到原位、删除 `.old`、`open` 重启；任一步失败自动回滚并重新打开旧 App。
+
+## 8. 参考
 
 - Apple `spctl(8)` man page（macOS 27.3 自带）
 - Apple 支持：在 Mac 上安全地打开 App — https://support.apple.com/zh-cn/HT202491

@@ -1,10 +1,10 @@
 # 允许任何来源 · AllowAnywhere
 
-一个原生 macOS 小工具：**点一下，按系统引导用触控 ID（或密码）确认，把「任何来源」打开**；用完也可以一键「恢复默认安全设置」。自动识别 macOS 版本并选用对应系统的正确命令；不依赖终端，不关闭 SIP，不联网。
+一个原生 macOS 小工具：**点一下，按系统引导用触控 ID（或密码）确认，把「任何来源」打开**；用完也可以一键「恢复默认安全设置」。自动识别 macOS 版本并选用对应系统的正确命令；不依赖终端，不关闭 SIP；除主动检查更新外不联网。主界面底部还带 **检查更新**（应用内下载 + 进度条 + 校验安装）和 **项目主页** 按钮。
 
 它很轻，而且**不会自己偷偷退出**：操作成功后结果留在窗口里，你点左上角红色关闭按钮即完全退出进程——不残留进程、Dock 不留小点、没有菜单栏图标、登录项、守护进程或 helper。
 
-> 当前版本：`v0.1.1`（2026-12-17）。界面语言随系统自动切换简体中文 / English。
+> 当前版本：`v0.1.2`（2026-12-17）。界面语言随系统自动切换简体中文 / English。
 
 ![主界面](docs/screenshots/main-off-light.png)
 
@@ -28,8 +28,10 @@
 | 恢复默认 | 一键切回「App Store 与已认可的开发者」（`--master-enable` / `--global-enable`），验证成功后同样保留窗口 |
 | 关闭即完全退出 | 点左上角红色关闭按钮直接结束进程：无残留进程、Dock 无小点、无菜单栏/状态栏图标；不装守护进程/helper/登录项 |
 | 状态透明 | 界面底部直接显示将要执行的完整命令；日志可查看、可复制 |
-| 诊断模式 | 命令行 `--diagnose [--json]` 只读报告，方便提 Issue 或排障 |
-| 零依赖 | 单个 Swift 编译产物（arm64 + x86_64 通用二进制，已 strip，约 0.6 MB；整个 App 约 1.0 MB），不联网、不收集任何数据 |
+| 检查更新 | 主界面底部「检查更新」：查询 GitHub 最新 Release（API 失败自动回退 `releases.atom`）；有新版时弹窗确认，应用内下载（**进度条 + 百分比/已下载大小，可取消**）→ SHA-256 校验 → 解压并核对 Bundle ID / 版本 → 退出后替换 App 并自动重启 |
+| 项目主页 | 底部「项目主页」按钮，用默认浏览器打开 https://github.com/zyding123/allow-anywhere |
+| 诊断模式 | 命令行 `--diagnose [--json]` 只读报告；`--check-update` / `--update-dry-run` 可单独验证更新链路 |
+| 零依赖 | 单个 Swift 编译产物（arm64 + x86_64 通用二进制，已 strip，约 0.85 MB；整个 App 约 1.3 MB）；除检查/下载更新外不联网、不收集任何数据 |
 
 | 未开启（新流程） | 等待系统设置确认 | 已开启 |
 |---|---|---|
@@ -50,7 +52,7 @@
 
 ### 方式 A：下载构建产物
 
-从 GitHub Releases 下载 `AllowAnywhere-0.1.1-macOS-universal-adhoc.zip`，解压后把 `AllowAnywhere.app` 拖进「应用程序」。
+从 GitHub Releases 下载 `AllowAnywhere-0.1.2-macOS-universal-adhoc.zip`，解压后把 `AllowAnywhere.app` 拖进「应用程序」。
 
 > 注意：构建产物使用 ad-hoc 签名、**未公证**，首次打开可能被 Gatekeeper 拦。放在「应用程序」后按提示到「系统设置 › 隐私与安全性 › 安全性」点「仍要打开」，或在终端执行：
 > `xattr -dr com.apple.quarantine /Applications/AllowAnywhere.app`
@@ -76,6 +78,8 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --diagnose
 build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --diagnose --json
 build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --self-test
 build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --close-test   # 验证关闭窗口后进程完全退出（离屏窗口，约 1 秒）
+build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --check-update  # 只读查询 GitHub 最新版本（会联网）
+build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --update-dry-run # 演练：查询→下载→SHA256→解压校验，不替换 App（会联网）
 ```
 
 ## 安全说明
@@ -84,15 +88,17 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --close-test   # 验证关�
 - **不关闭 SIP**，不写 `/var/db/SystemPolicyConfiguration/*`，不安装 launchd 守护进程或特权 helper，不留后台常驻。
 - **管理员权限只用于**：经典流程的开关、恢复默认安全设置（`--global-enable`）、以及当 `--global-disable` 普通权限无法解锁选项时的兜底。授权由 macOS 系统对话框（SecurityAgent）弹出，本工具不接触、不保存你的密码。
 - 开启「任何来源」会全局降低 Gatekeeper 防护。**装完需要的 App 后建议点「恢复默认安全设置」**。若系统设置了设备管理（MDM）或关闭了相关权限，选项可能不可用，本工具会如实报告而不是绕过。
-- 应用**不联网**，没有任何遥测；「复制诊断信息」只是写入剪贴板。
+- **只有点「检查更新」或确认「下载并安装」时才联网**（GitHub API、`releases.atom`、Release 下载地址）；其余功能完全离线，没有任何遥测；「复制诊断信息」只是写入剪贴板。
+- 更新包会核对 `SHA256SUMS.txt`、解压后核对 Bundle ID 与版本号，全部通过才替换 App；任一步失败都会停止并提示，不会安装未校验的文件。
 
 ## 验证状态与已知限制
 
 **已验证（自动化与开发机实测）**
 
-- 48 项内置单元测试全部通过（macOS 11–30 的流程选择、命令构造、参数转义、输出解析、成功判定策略、行为回归、诊断 JSON）。
+- **78 项内置单元测试**全部通过（macOS 11–30 的流程选择、命令构造、参数转义、输出解析、成功判定策略、行为回归、诊断 JSON，以及更新检查：版本比较、API/Atom 解析、SHA256SUMS 解析、安装脚本生成）。
+- 更新链路实测：`--check-update` 能读取线上 Release 信息；`--update-dry-run` 用与界面相同的 `UpdateDownloader` 下载更新包（实测收到进度回调）、核对 SHA-256、解压并核对 Bundle ID/版本，全程不替换 App。
 - `--close-test` 走与点击红色关闭按钮相同的 AppKit 窗口关闭链路（窗口在屏幕外），实测约 1.0 秒后进程结束、退出码 0、无残留进程；全仓没有 `NSStatusItem`、`NSStatusBar` 或 `LSUIElement`。
-- 从空白 `build/` 全量重建 + `./scripts/test.sh` 通过；通用二进制（arm64 + x86_64，strip 后约 611 KB）、整个 App 约 1.0 MB。
+- 从空白 `build/` 全量重建 + `./scripts/test.sh` 通过；通用二进制（arm64 + x86_64，strip 后约 887 KB）、整个 App 约 1.3 MB。
 - macOS 27.3（Build 26C60，arm64）只读诊断输出与实际一致；正常启动、退出无崩溃；7 种界面状态亮/暗色离屏渲染排版完整。
 - 「开启任何来源」的 3 步引导界面经实际使用确认清晰可行。
 
@@ -103,6 +109,7 @@ build/AllowAnywhere.app/Contents/MacOS/AllowAnywhere --close-test   # 验证关�
 - 现代流程下 `spctl --global-enable` 能否直接恢复默认未实测；若不能，界面会提示并打开系统设置手动切回。
 - macOS 13 / 14 的经典流程未在真机实测。
 - 真实鼠标点击红色关闭按钮的体感未单独录制；同一关窗链路已由 `--close-test` 覆盖。
+- 更新流程里「弹窗 → 进度面板 → 替换并重启」的真实鼠标点击路径未做 GUI 自动化；下载进度回调、校验、解压与安装脚本已分别验证。首次自动更新建议在「应用程序」目录下进行并留意进度面板。
 
 ## 分发与签名
 
@@ -125,9 +132,11 @@ allow-anywhere/
 │   ├── PrivilegedRunner.swift # 系统管理员授权窗（NSAppleScript do shell script）
 │   ├── AppState.swift         # 状态机：检测 / 解锁 / 等待确认轮询 / 恢复默认（成功后不退出）
 │   ├── AppDelegate.swift      # 窗口与菜单；关闭最后窗口即终止进程（含 --close-test 钩子）
-│   ├── ContentView.swift      # 界面
+│   ├── ContentView.swift      # 界面（含底部的检查更新 / 项目主页按钮）
+│   ├── UpdateSupport.swift    # 更新检查/下载器（进度回调）/SHA-256 校验/解压/安装脚本
+│   ├── UpdateManager.swift    # 更新流程与下载进度面板（浮窗：进度条 + 百分比/大小 + 取消）
 │   ├── Snapshot.swift         # 离屏渲染各 UI 状态（开发/文档用）
-│   └── SelfTest.swift         # 内置单元测试（含行为回归断言）
+│   └── SelfTest.swift         # 内置单元测试（含行为回归与更新解析断言）
 ├── Resources/                 # Info.plist、中英文本地化
 ├── Tools/make_icon.swift      # 矢量绘制 App 图标
 ├── scripts/build.sh           # 一键构建 .app
@@ -154,5 +163,6 @@ allow-anywhere/
 
 - **macOS 13–14**: runs `spctl --master-disable` through the standard administrator prompt and verifies the result.
 - **macOS 15+ (Sequoia / Tahoe 26 / Golden Gate 27)**: macOS no longer allows a silent toggle. The app runs `spctl --global-disable` to reveal the option, opens System Settings › Privacy & Security, shows a 3-step guide, and watches `spctl --status` until you confirm with Touch ID. A "Restore Default Security" button runs `spctl --global-enable`.
+- **Footer buttons**: **Check for Updates** queries GitHub Releases (API with `releases.atom` fallback), offers an in-app download with a progress bar (percent + bytes, cancelable), verifies SHA-256, checks the bundle ID/version, then swaps the app and relaunches; **Project Page** opens the GitHub page in your browser. The app is offline unless you use these network features.
 
 The result stays on screen after success — the app never quits on its own. Clicking the red close button terminates the whole process: no lingering process, no Dock dot, no status-bar item, no background helper. No SIP changes, no network access, no telemetry. Build with `./scripts/build.sh` (universal binary, macOS 13+, no Xcode project needed) and test with `./scripts/test.sh`.

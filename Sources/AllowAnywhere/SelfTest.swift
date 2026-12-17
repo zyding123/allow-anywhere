@@ -96,10 +96,60 @@ enum SelfTest {
         check(!OneShotAction.restoreDefault.reachedTarget(.disabled), "restore: disabled -> not success")
         check(!OneShotAction.restoreDefault.reachedTarget(.unknown("x")), "restore: unknown -> not success")
 
-        // MARK: Behaviour choices (v0.1.1: no auto-quit; closing the window quits completely)
+        // MARK: Behaviour choices (success never auto-quits; closing the window quits completely)
 
         check(!AppBehavior.autoQuitAfterSuccess, "success does not auto-quit the app")
         check(AppBehavior.quitWhenLastWindowClosed, "closing the last window quits the app completely")
+
+        // MARK: Update checker (pure logic, no network)
+
+        check(UpdateVersion.isVersion("0.1.2", newerThan: "0.1.1"), "update: 0.1.2 > 0.1.1")
+        check(UpdateVersion.isVersion("1.10.0", newerThan: "1.9.9"), "update: numeric compare 1.10.0 > 1.9.9")
+        check(!UpdateVersion.isVersion("0.1.1", newerThan: "0.1.2"), "update: older is not newer")
+        check(!UpdateVersion.isVersion("0.1.2", newerThan: "0.1.2"), "update: equal is not newer")
+        check(!UpdateVersion.isVersion("0.1", newerThan: "0.1.0"), "update: missing segments count as zero")
+        check(UpdateVersion.isVersion("0.1.2.1", newerThan: "0.1.2"), "update: extra numeric segment is newer")
+        checkEqual(UpdateConfig.homePageURL.absoluteString, "https://github.com/zyding123/allow-anywhere", "update: project homepage URL")
+        checkEqual(UpdateConfig.bundleIdentifier, AppInfo.bundleIdentifier, "update: expected bundle id")
+        checkEqual(AppInfo.version, "0.1.2", "app version is 0.1.2")
+        checkEqual(AppInfo.build, "3", "app build is 3")
+
+        let apiFixture = """
+        {"tag_name":"v0.2.0","html_url":"https://github.com/zyding123/allow-anywhere/releases/tag/v0.2.0","assets":[
+          {"name":"AllowAnywhere-0.2.0-macOS-universal-adhoc.zip","browser_download_url":"https://github.com/zyding123/allow-anywhere/releases/download/v0.2.0/AllowAnywhere-0.2.0-macOS-universal-adhoc.zip"},
+          {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/zyding123/allow-anywhere/releases/download/v0.2.0/SHA256SUMS.txt"},
+          {"name":"notes.txt","browser_download_url":"https://github.com/zyding123/allow-anywhere/releases/download/v0.2.0/notes.txt"}
+        ]}
+        """
+        let info = UpdateParser.latestRelease(from: Data(apiFixture.utf8))
+        checkEqual(info?.version, "0.2.0", "update: API fixture version")
+        checkEqual(info?.zipURL?.lastPathComponent, "AllowAnywhere-0.2.0-macOS-universal-adhoc.zip", "update: API fixture zip asset")
+        checkEqual(info?.checksumsURL?.lastPathComponent, "SHA256SUMS.txt", "update: API fixture SHA256SUMS asset")
+        checkEqual(info?.pageURL.absoluteString, "https://github.com/zyding123/allow-anywhere/releases/tag/v0.2.0", "update: API fixture page URL")
+        check(UpdateParser.latestRelease(from: Data("{\"message\":\"API rate limit exceeded\"}".utf8)) == nil, "update: API error JSON -> nil")
+        check(UpdateParser.latestRelease(from: Data("not json".utf8)) == nil, "update: garbage -> nil")
+        checkEqual(UpdateParser.latestRelease(from: Data("{\"tag_name\":\"v0.3.0\"}".utf8))?.pageURL.absoluteString,
+                   "https://github.com/zyding123/allow-anywhere/releases/tag/v0.3.0", "update: API fallback page URL")
+        check(UpdateParser.latestRelease(from: Data("{\"tag_name\":\"v0.3.0\"}".utf8))?.zipURL == nil, "update: no assets -> no zip URL")
+
+        let atomFixture = "<feed><entry><title>v0.1.2</title><link href=\"https://github.com/zyding123/allow-anywhere/releases/tag/v0.1.2\"/></entry></feed>"
+        checkEqual(UpdateParser.atomLatestVersion(from: Data(atomFixture.utf8)), "0.1.2", "update: atom fallback version")
+        check(UpdateParser.atomLatestVersion(from: Data("<feed></feed>".utf8)) == nil, "update: atom without entry -> nil")
+
+        let sumsFixture = "aaa111  AllowAnywhere-0.1.2-macOS-universal-adhoc.zip\nbbb222 *SHA256SUMS.txt\nccc333  dist/AllowAnywhere-0.1.2-macOS-universal-adhoc.zip\n"
+        checkEqual(UpdateParser.expectedSHA256(from: sumsFixture, file: "AllowAnywhere-0.1.2-macOS-universal-adhoc.zip"), "aaa111", "update: SHA entry lookup")
+        checkEqual(UpdateParser.expectedSHA256(from: sumsFixture, file: "SHA256SUMS.txt"), "bbb222", "update: SHA entry with star prefix")
+        check(UpdateParser.expectedSHA256(from: sumsFixture, file: "other.zip") == nil, "update: missing SHA entry -> nil")
+        checkEqual(UpdateParser.expectedSHA256(from: "ddd444  dist/AllowAnywhere-0.1.2.zip\n", file: "AllowAnywhere-0.1.2.zip"), "ddd444", "update: SHA entry with dist/ path prefix")
+        checkEqual(UpdateConfig.assetURL(version: "0.2.0", fileName: "f.zip")?.absoluteString,
+                   "https://github.com/zyding123/allow-anywhere/releases/download/v0.2.0/f.zip", "update: asset URL")
+
+        let applyScript = UpdateInstallPrep.makeApplyScript(pid: 4242, appPath: "/Applications/Allow Anywhere.app", newAppPath: "/tmp/u/AllowAnywhere.app")
+        check(applyScript.contains("while kill -0 4242"), "update: apply script waits for old pid")
+        check(applyScript.contains("mv '/Applications/Allow Anywhere.app' '/Applications/Allow Anywhere.app.old'"), "update: apply script quotes paths with spaces")
+        check(applyScript.contains("cp -R '/tmp/u/AllowAnywhere.app' '/Applications/Allow Anywhere.app'"), "update: apply script copies new app")
+        check(applyScript.contains("open '/Applications/Allow Anywhere.app'"), "update: apply script relaunches app")
+        check(applyScript.contains("mv '/Applications/Allow Anywhere.app.old' '/Applications/Allow Anywhere.app'"), "update: apply script rolls back on failure")
 
         // MARK: Diagnostics
 
